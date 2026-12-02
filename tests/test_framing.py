@@ -4,7 +4,7 @@ import unittest
 
 from magnum.magnum import Magnum
 
-from app.framing import SafeMagnum, inverter_fields_ok
+from app.framing import SafeMagnum, inverter_fields_ok, scale_vac_in, VAC_IN_SCALE
 from app.reader import sanitize, summarize
 
 CAPTURE = os.path.join(os.path.dirname(__file__), "data", "magcap_2026-10-22.log")
@@ -31,7 +31,7 @@ def replay(cls):
 def sane(inv):
     return (inv["model"] == 0x14 and inv["revision"] == "5.9" and 13.0 <= inv["vdc"] <= 15.5
             and abs(inv["adc"]) < 50 and 0 <= inv["bat"] <= 50 and inv["fault_text"] == "None"
-            and inv["mode_text"] in ("Standby", "BATSAVER") and inv["VACin"] > 150)
+            and inv["mode_text"] in ("Standby", "BATSAVER") and 110 <= inv["VACin"] <= 130)
 
 
 class FramingTest(unittest.TestCase):
@@ -67,6 +67,22 @@ class FramingTest(unittest.TestCase):
         self.assertFalse(inverter_fields_ok(remote))
         inv = bytes.fromhex("000000910000 61bc00013b19251f1400000002 5800".replace(" ", ""))
         self.assertTrue(inverter_fields_ok(inv))
+
+    def test_vac_in_scale_constant(self):
+        self.assertEqual(VAC_IN_SCALE, 123.3 / 192)
+        self.assertEqual(scale_vac_in(192), 123.3)
+        self.assertEqual(scale_vac_in(0), 0.0)
+        self.assertIsNone(scale_vac_in(None))
+
+    def test_getDevices_scales_vac_in_only(self):
+        # same 21-byte inverter packet as test_remote_packet_rejected:
+        # vac_out = 0x61 (97 V), vac_in = 0xbc (188 raw)
+        raw = bytes.fromhex("00000091000061bc00013b19251f14000000025800")
+        m = SafeMagnum(device="replay", packets=1)
+        m.stored_packets = [bytearray(raw)]
+        inv = next(d["data"] for d in m.getDevices() if d["device"] == "INVERTER")
+        self.assertEqual(inv["VACin"], scale_vac_in(188))
+        self.assertEqual(inv["VACout"], 97.0)
 
     def test_sanitize_nulls_garbage(self):
         s = summarize([{"device": "INVERTER", "data": {"vdc": -2124.8, "adc": 260.0, "bat": 176.0,

@@ -27,6 +27,19 @@ INV_LEN = 21
 TRAILERS = (0xFF, 0xFE)   # observed padding byte after the 21-byte inverter packet
 LOCK_AFTER = 3            # consecutive consistent packets before locking model/revision
 
+# Meter calibration (2026-12-02): the inverter reported 192 V on AC input
+# (packet byte 7 / pymagnum VACin) while a meter measured 123.3 V on the
+# same shore line. Apply only to VACin; VACout is a separate byte (p[6])
+# that uses the same raw "byte as volts" decode in pymagnum and is left unchanged.
+VAC_IN_SCALE = 123.3 / 192
+
+
+def scale_vac_in(raw):
+    """Convert a raw pymagnum VACin reading to calibrated volts (one decimal)."""
+    if raw is None:
+        return None
+    return round(float(raw) * VAC_IN_SCALE, 1)
+
 
 def inverter_fields_ok(p: bytes) -> bool:
     """Structural sanity check of a 21-byte inverter packet (no history needed)."""
@@ -128,6 +141,15 @@ class SafeMagnum(Magnum):
         msgs = super().getPackets()
         self.packet_counts.update(m[0] for m in msgs)
         return msgs
+
+    def getDevices(self):
+        devices = super().getDevices()
+        for d in devices or []:
+            if d.get("device") == "INVERTER":
+                data = d.get("data")
+                if data is not None and data.get("VACin") is not None:
+                    data["VACin"] = scale_vac_in(data["VACin"])
+        return devices
 
     # -- re-framing ------------------------------------------------------------
     def readPackets(self):
