@@ -46,8 +46,8 @@ const gauges = {
   charge_amps: new Gauge({ label: "DC amps", unit: "A  (− = discharging)", min: -150, max: 150, decimals: 1, color: "#ab47bc" }),
   soc: new Gauge({ label: "State of charge", unit: "%", min: 0, max: 100,
     zones: [{ to: 30, color: RED }, { to: 50, color: YEL }, { to: 100, color: GRN }] }),
-  ac_out_w: new Gauge({ label: "AC out", unit: "W", min: 0, max: 3000, color: "#ffa726" }),
-  ac_in_w: new Gauge({ label: "AC in", unit: "W", min: 0, max: 3600, color: "#4fc3f7" }),
+  ac_out_w: new Gauge({ label: "Inverter AC L", unit: "W", min: 0, max: 3000, color: "#ffa726" }),
+  ac_in_w: new Gauge({ label: "Inverter AC N", unit: "W", min: 0, max: 3600, color: "#4fc3f7" }),
   battery_temp: tempGauge(),
 };
 type GaugeKey = keyof typeof gauges;
@@ -63,8 +63,8 @@ const tileDefs: [string, (s: Summary) => [string, string?]][] = [
 const charts: [string, Spark][] = [
   ["vdc", new Spark("Battery V", GRN, "V")],
   ["soc", new Spark("SOC", "#4fc3f7", "%")],
-  ["ac_out_w", new Spark("AC out", "#ffa726", "W")],
-  ["ac_in_w", new Spark("AC in", "#4fc3f7", "W")],
+  ["ac_out_w", new Spark("Inverter AC L", "#ffa726", "W")],
+  ["ac_in_w", new Spark("Inverter AC N", "#4fc3f7", "W")],
 ];
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -78,8 +78,8 @@ const gaugeLayout: [string, HTMLElement, string][] = [
   ["charge_amps", gauges.charge_amps.root, "amps"],
   ["battery_watts", wattsGauge.root, "watts"],
   ["soc", gauges.soc.root, "state of charge"],
-  ["ac_out_w", gauges.ac_out_w.root, "AC out"],
-  ["ac_in_w", gauges.ac_in_w.root, "AC in"],
+  ["ac_out_w", gauges.ac_out_w.root, "Inverter AC L"],
+  ["ac_in_w", gauges.ac_in_w.root, "Inverter AC N"],
   ["battery_temp", gauges.battery_temp.root, "battery temperature"],
 ];
 const gaugeSort = new Sortable($("gauges"), "layout.gauges", gaugeLayout.map(([id]) => id));
